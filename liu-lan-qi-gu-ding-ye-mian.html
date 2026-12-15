@@ -1,0 +1,1603 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>浏览器固定页面</title>
+    <style>
+      * { box-sizing: border-box; }
+      :root {
+        --accent: #8a94a6;
+        --accent-soft: #eef0f3;
+        --ink: #1a1a1a;
+        --ink-2: #5c5c5c;
+        --ink-3: #9a9a9a;
+        --line: #e8e8e8;
+        --card: #ffffff;
+        --hover: #f7f7f7;
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: #ffffff;
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+          "Microsoft YaHei", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        min-height: 100vh;
+      }
+      /* faint theme glow on the white base */
+      body::before {
+        content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+        background:
+          radial-gradient(560px 380px at 88% -60px,
+            color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%),
+          radial-gradient(640px 420px at -120px 108%,
+            color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+          radial-gradient(420px 300px at 50% 115%,
+            color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%);
+        transition: background .5s;
+      }
+
+      /* ---------- festival banner (flags / lights / lanterns) ---------- */
+      .banner {
+        position: fixed; top: 0; left: 0; right: 0; height: 46px;
+        pointer-events: none; z-index: 3; overflow: hidden;
+      }
+      .banner::before {
+        content: ""; position: absolute; left: -2%; right: -2%; top: 7px; height: 26px;
+        border-top: 1.5px solid color-mix(in srgb, var(--accent) 38%, #d8d8d8);
+        border-radius: 50%;
+      }
+      .banner .b-item { position: absolute; top: 0; transform-origin: 50% 0; }
+      .banner .b-flag {
+        width: 17px; height: 21px; margin-top: 8px;
+        clip-path: polygon(0 0, 100% 0, 50% 100%);
+        animation: bsway 3.6s ease-in-out infinite;
+      }
+      .banner .b-dot {
+        width: 9px; height: 9px; margin-top: 10px; border-radius: 50%;
+        animation: twinkle 1.9s ease-in-out infinite;
+      }
+      .banner .b-heart {
+        font-size: 17px; line-height: 1; margin-top: 7px;
+        animation: bsway 3.2s ease-in-out infinite;
+      }
+      .banner .b-star {
+        font-size: 15px; line-height: 1; margin-top: 8px;
+        animation: twinkle 2.2s ease-in-out infinite;
+      }
+      .banner .b-lantern { margin-top: 8px; text-align: center; animation: bsway 4.2s ease-in-out infinite; }
+      .banner .b-lantern .bl-string { width: 1px; height: 7px; background: #cbb27a; margin: 0 auto; }
+      .banner .b-lantern .bl-body {
+        width: 24px; height: 19px; margin: 0 auto; border-radius: 50%;
+        background: radial-gradient(ellipse at 50% 42%, #f08a6a, #cf3a2e 74%);
+        box-shadow: 0 0 12px 2px rgba(232, 106, 94, .38);
+      }
+      .banner .b-lantern .bl-tassel { width: 2px; height: 7px; background: #c9a227; margin: 1px auto 0; }
+      @keyframes bsway { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(-3deg); } }
+      @keyframes twinkle { 0%, 100% { opacity: 1; filter: brightness(1.12); } 50% { opacity: .45; filter: brightness(.92); } }
+
+      /* spring couplets */
+      .couplet {
+        position: fixed; top: 86px; z-index: 2; pointer-events: none;
+        writing-mode: vertical-rl; letter-spacing: .32em;
+        background: linear-gradient(180deg, #d64541, #bf3227);
+        color: #f6d98a; font-size: 21px; font-weight: 700;
+        padding: 20px 9px 14px; border-radius: 4px;
+        border: 1.5px solid #c9a227;
+        box-shadow: 0 4px 16px rgba(207, 58, 46, .22);
+        display: none;
+      }
+      .couplet.left { left: 18px; }
+      .couplet.right { right: 18px; }
+      body[data-theme="springfestival"] .couplet { display: block; }
+      @media (max-width: 1240px) {
+        body[data-theme="springfestival"] .couplet { display: none; }
+      }
+
+      /* dragon boat waves */
+      .wave {
+        position: fixed; left: 0; right: 0; bottom: 0; height: 38px;
+        pointer-events: none; z-index: 0; display: none; opacity: .5;
+        background:
+          radial-gradient(circle at 20px -6px, transparent 17px, rgba(76, 154, 108, .20) 18px),
+          radial-gradient(circle at 20px -6px, transparent 17px, rgba(127, 176, 105, .16) 18px);
+        background-size: 40px 22px, 40px 22px;
+        background-position: 0 0, 20px 14px;
+        background-repeat: repeat-x;
+      }
+      body[data-theme="dragonboat"] .wave { display: block; }
+      #particles {
+        position: fixed; inset: 0; width: 100%; height: 100%;
+        pointer-events: none; z-index: 0;
+      }
+      .page {
+        position: relative; z-index: 1;
+        max-width: 1080px; margin: 0 auto;
+        padding: 62px 24px 34px;
+      }
+      button, select, input { font: inherit; }
+      button { cursor: pointer; }
+
+      /* ---------- top bar ---------- */
+      .topbar {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 16px; flex-wrap: wrap;
+      }
+      .date-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .date-text { font-size: 14px; color: var(--ink-2); }
+      .badge {
+        font-size: 14px; font-weight: 700; line-height: 1; padding: 8px 16px; border-radius: 999px;
+        color: var(--accent); background: var(--accent-soft);
+        border: 1.5px solid var(--accent); white-space: nowrap;
+        transition: color .4s, background .4s, border-color .4s;
+      }
+      .preview { display: flex; align-items: center; gap: 8px; }
+      .preview label { font-size: 13px; color: var(--ink-3); }
+      .preview select {
+        min-height: 36px; padding: 6px 28px 6px 12px; border-radius: 999px;
+        border: 1px solid var(--line); background: #fff; color: var(--ink-2);
+        font-size: 13px; outline: none;
+      }
+      .preview select:focus { border-color: var(--accent); }
+
+      /* ---------- greeting + decor ---------- */
+      .hero { position: relative; margin: 38px 0 26px; min-height: 118px; }
+      .greeting { font-size: 36px; font-weight: 600; letter-spacing: .01em; margin: 0; }
+      .greeting .dot { color: var(--accent); transition: color .4s; }
+      .subtitle { margin: 10px 0 0; font-size: 15px; color: var(--ink-2); }
+      .subtitle.festive {
+        font-size: 17px; font-weight: 700; color: var(--accent);
+        transition: color .4s;
+      }
+      .daily-quote {
+        display: inline-block; margin: 12px 0 0; padding: 7px 14px;
+        border: 1px dashed color-mix(in srgb, var(--accent) 45%, #dcdcdc);
+        border-radius: 999px; background: color-mix(in srgb, var(--accent-soft) 55%, #ffffff);
+        font-size: 13px; color: var(--ink-2); text-align: left; max-width: 100%;
+      }
+      .daily-quote:hover { background: var(--accent-soft); }
+      .daily-quote .dq-label { color: var(--accent); font-weight: 700; margin-right: 8px; white-space: nowrap; }
+      .daily-quote .dq-en { color: var(--ink); font-weight: 500; }
+      .daily-quote .dq-zh { color: var(--ink-3); margin-left: 8px; }
+      .decor {
+        position: absolute; right: 2px; top: -18px; width: 210px; height: 140px;
+        pointer-events: none;
+      }
+
+      /* lanterns */
+      .lantern {
+        position: absolute; top: 0; width: 44px; text-align: center;
+        transform-origin: 50% 0; animation: sway 4.5s ease-in-out infinite;
+      }
+      .lantern.l1 { right: 148px; }
+      .lantern.l2 { right: 92px; top: 16px; animation-delay: -1.4s; }
+      .lantern.l3 { right: 38px; animation-delay: -2.6s; }
+      .lantern.l4 { right: 0; top: 22px; animation-delay: -3.4s; }
+      .lantern .body { box-shadow: 0 0 22px 4px rgba(232, 106, 94, .35); }
+      .lantern .string { width: 1px; height: 14px; background: #cbb27a; margin: 0 auto; }
+      .lantern .cap { width: 18px; height: 5px; background: #c9a227; border-radius: 2px; margin: 0 auto; }
+      .lantern .body {
+        width: 44px; height: 36px; margin: 1px auto; border-radius: 50%;
+        background: radial-gradient(ellipse at 50% 42%, #e86a5e, #cf3a2e 72%);
+        position: relative;
+      }
+      .lantern .body::before, .lantern .body::after {
+        content: ""; position: absolute; top: 3px; bottom: 3px; width: 22px;
+        border: 1px solid rgba(255, 214, 150, .55); border-radius: 50%;
+      }
+      .lantern .body::before { left: 10px; }
+      .lantern .body::after { left: 2px; width: 38px; }
+      .lantern .tassel { width: 2px; height: 16px; background: #c9a227; margin: 2px auto 0; border-radius: 1px; }
+      @keyframes sway { 0%, 100% { transform: rotate(2.4deg); } 50% { transform: rotate(-2.4deg); } }
+      .lantern.l2, .lantern.l4 { animation-name: sway2; }
+      @keyframes sway2 { 0%, 100% { transform: scale(.8) rotate(-2deg); } 50% { transform: scale(.8) rotate(2deg); } }
+      .lantern.l1 { transform: scale(1.12); animation-name: sway3; }
+      @keyframes sway3 { 0%, 100% { transform: scale(1.12) rotate(2.4deg); } 50% { transform: scale(1.12) rotate(-2.4deg); } }
+
+      /* moon */
+      .moon {
+        position: absolute; right: 26px; top: 4px; width: 88px; height: 88px; border-radius: 50%;
+        background: radial-gradient(circle at 38% 36%, #f8e6ab, #e9c96a 70%, #dfba52);
+        animation: moonBreath 4.5s ease-in-out infinite;
+      }
+      @keyframes moonBreath {
+        0%, 100% { box-shadow: 0 0 36px 10px rgba(233, 201, 106, .38); }
+        50% { box-shadow: 0 0 58px 20px rgba(233, 201, 106, .55); }
+      }
+      .osmanthus { position: absolute; right: 108px; top: 62px; width: 90px; height: 60px; }
+      .osmanthus .branch {
+        position: absolute; left: 0; bottom: 6px; width: 92px; height: 3px; border-radius: 2px;
+        background: #8a6a4a; transform: rotate(-24deg); transform-origin: left center;
+      }
+      .osmanthus i {
+        position: absolute; width: 7px; height: 7px; border-radius: 50%;
+        background: #e8b64c; box-shadow: 0 0 6px 1px rgba(232, 182, 76, .55);
+      }
+      .moon::before, .moon::after {
+        content: ""; position: absolute; border-radius: 50%; background: rgba(201, 162, 39, .22);
+      }
+      .moon::before { width: 12px; height: 12px; left: 16px; top: 26px; }
+      .moon::after { width: 8px; height: 8px; left: 36px; top: 14px; }
+
+      /* pumpkin */
+      .pumpkin { position: absolute; right: 22px; top: 34px; width: 98px; height: 78px; }
+      .bat {
+        position: absolute; width: 52px; height: 22px; background: #453b33;
+        clip-path: polygon(0 38%, 16% 8%, 30% 34%, 42% 12%, 50% 30%, 58% 12%, 70% 34%, 84% 8%, 100% 38%, 82% 62%, 64% 50%, 50% 78%, 36% 50%, 18% 62%);
+        animation: flap 1.6s ease-in-out infinite; transform-origin: 50% 40%;
+      }
+      .bat.bat1 { right: 118px; top: 6px; }
+      .bat.bat2 { right: 8px; top: 2px; width: 38px; height: 17px; animation-delay: -.7s; opacity: .75; }
+      @keyframes flap { 0%, 100% { transform: scaleY(1) translateY(0); } 50% { transform: scaleY(.68) translateY(3px); } }
+      .pumpkin .stem {
+        position: absolute; left: 50%; top: -12px; width: 9px; height: 16px; margin-left: -4px;
+        background: #5d7d4f; border-radius: 4px 4px 2px 2px; transform: rotate(8deg);
+      }
+      .pumpkin .body {
+        position: absolute; inset: 0; border-radius: 50%;
+        background: radial-gradient(ellipse at 50% 40%, #f09a52, #e07b39 75%);
+      }
+      .pumpkin .body::before, .pumpkin .body::after {
+        content: ""; position: absolute; top: 4px; bottom: 4px; border: 1.5px solid rgba(160, 84, 30, .35);
+        border-radius: 50%;
+      }
+      .pumpkin .body::before { left: 14px; right: 14px; }
+      .pumpkin .body::after { left: 27px; right: 27px; }
+
+      /* christmas tree */
+      .tree { position: absolute; right: 34px; top: -2px; width: 92px; text-align: center; }
+      .tree .star {
+        width: 15px; height: 15px; margin: 0 auto 2px; background: #c9a227;
+        clip-path: polygon(50% 0, 63% 37%, 100% 38%, 70% 61%, 81% 100%, 50% 76%, 19% 100%, 30% 61%, 0 38%, 37% 37%);
+        animation: twinkle 1.8s ease-in-out infinite;
+      }
+      .tree .tier { margin: -5px auto 0; background: linear-gradient(180deg, #478a63, #356e4c); clip-path: polygon(50% 0, 100% 100%, 0 100%); position: relative; }
+      .tree .t1 { width: 46px; height: 40px; }
+      .tree .t2 { width: 66px; height: 46px; }
+      .tree .t3 { width: 86px; height: 52px; }
+      .tree .trunk { width: 12px; height: 14px; background: #8a6a4a; margin: 0 auto; border-radius: 2px; }
+      .tree .ball {
+        position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #d64541;
+        animation: twinkle 1.5s ease-in-out infinite;
+      }
+      .tree .ball.b1 { left: 34px; top: 44px; }
+      .tree .ball.b2 { left: 56px; top: 62px; background: #c9a227; animation-delay: -.4s; }
+      .tree .ball.b3 { left: 26px; top: 80px; animation-delay: -.8s; }
+      .tree .ball.b4 { left: 64px; top: 96px; background: #e58bb1; animation-delay: -.2s; }
+      .tree .ball.b5 { left: 42px; top: 108px; background: #c9a227; animation-delay: -1.1s; }
+      .gift { position: absolute; border-radius: 3px; }
+      .gift::before, .gift::after { content: ""; position: absolute; background: rgba(255,255,255,.75); }
+      .gift::before { left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; }
+      .gift::after { top: 5px; left: 0; right: 0; height: 4px; }
+      .gift.g1 { right: 118px; top: 116px; width: 30px; height: 24px; background: #cf3a2e; }
+      .gift.g2 { right: 8px; top: 122px; width: 24px; height: 19px; background: #3f7d5a; }
+
+      /* heart */
+      .heart {
+        position: absolute; right: 52px; top: 34px; width: 52px; height: 52px;
+        background: #e58bb1; transform: rotate(45deg); border-radius: 9px;
+        opacity: .9; box-shadow: 0 0 24px 4px rgba(229, 139, 177, .35);
+      }
+      .heart::before, .heart::after {
+        content: ""; position: absolute; width: 52px; height: 52px; border-radius: 50%; background: #e58bb1;
+      }
+      .heart::before { left: -26px; top: 0; }
+      .heart::after { left: 0; top: -26px; }
+      .heart.small {
+        right: 130px; top: 14px; width: 28px; height: 28px; background: #f0b8cf; opacity: .85;
+      }
+      .heart.small::before, .heart.small::after { width: 28px; height: 28px; background: #f0b8cf; }
+      .heart.small::before { left: -14px; }
+      .heart.small::after { top: -14px; }
+
+      /* leaf */
+      .leaf {
+        position: absolute; right: 40px; top: 22px; width: 68px; height: 68px;
+        background: linear-gradient(135deg, #7fb069, #4c9a6c);
+        border-radius: 2px 50% 2px 50%; transform: rotate(-12deg); opacity: .9;
+      }
+      .leaf::after {
+        content: ""; position: absolute; left: 50%; top: 6px; bottom: 6px; width: 1.5px;
+        background: rgba(255,255,255,.6); transform: rotate(45deg); transform-origin: center;
+      }
+
+      /* zongzi (dragon boat) */
+      .zongzi { position: absolute; right: 34px; top: 26px; width: 76px; height: 84px; }
+      .zongzi .body {
+        position: absolute; inset: 0;
+        background: linear-gradient(160deg, #7fb069, #4c9a6c 72%);
+        clip-path: polygon(50% 0, 100% 88%, 78% 100%, 22% 100%, 0 88%);
+      }
+      .zongzi .string {
+        position: absolute; left: 14px; right: 14px; top: 46px; height: 3px;
+        background: rgba(246, 217, 138, .9); border-radius: 2px; transform: rotate(-4deg);
+      }
+      .zongzi .string.s2 { top: 62px; left: 10px; right: 10px; transform: rotate(3deg); }
+      .zongzi.small { right: 118px; top: 52px; width: 48px; height: 54px; opacity: .85; }
+
+      /* confetti cluster */
+      .confetti-cluster { position: absolute; right: 14px; top: 8px; width: 150px; height: 110px; }
+      .confetti-cluster i { position: absolute; display: block; border-radius: 2px; opacity: .8; }
+
+      /* ---------- cards ---------- */
+      .card {
+        background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+        padding: 20px 22px;
+      }
+      .card h2 {
+        font-size: 13px; font-weight: 600; color: var(--ink-3);
+        letter-spacing: .14em; margin: 0 0 14px;
+      }
+
+      /* search */
+      .search-card { padding: 18px 22px 20px; }
+      .engines { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+      .engine {
+        min-height: 36px; padding: 6px 16px; border-radius: 999px;
+        border: 1px solid var(--line); background: #fff; color: var(--ink-2); font-size: 14px;
+        transition: background .2s, color .2s, border-color .2s;
+      }
+      .engine:hover { background: var(--hover); }
+      .engine.active {
+        background: var(--accent-soft); color: var(--accent);
+        border-color: var(--accent); font-weight: 600;
+      }
+      .search-row { display: flex; gap: 10px; }
+      .search-row input {
+        flex: 1; min-width: 0; min-height: 48px; padding: 0 18px;
+        border: 1px solid var(--line); border-radius: 999px; outline: none;
+        font-size: 16px; color: var(--ink); background: #fff;
+      }
+      .search-row input::placeholder { color: var(--ink-3); }
+      .search-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+      .search-btn {
+        min-height: 48px; padding: 0 28px; border-radius: 999px; border: none;
+        background: var(--ink); color: #fff; font-size: 15px; font-weight: 600;
+      }
+      .search-btn:hover { background: #333; }
+
+      /* link groups */
+      .groups {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;
+      }
+      .link-list { list-style: none; margin: 0; padding: 0; }
+      .link-list a {
+        display: flex; align-items: center; gap: 12px;
+        padding: 9px 10px; margin: 0 -10px; border-radius: 12px;
+        text-decoration: none; color: var(--ink); min-height: 48px;
+      }
+      .link-list a:hover { background: var(--hover); }
+      .link-icon {
+        flex: none; width: 36px; height: 36px; border-radius: 50%;
+        background: #f0f0f0; color: var(--ink-2);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 15px; font-weight: 600;
+      }
+      .link-text { min-width: 0; }
+      .link-name { font-size: 15px; font-weight: 500; line-height: 1.3; }
+      .link-note {
+        font-size: 12px; color: var(--ink-3); line-height: 1.35;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+
+      /* bottom row */
+      .bottom {
+        display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 16px; margin-top: 16px;
+        align-items: start;
+      }
+
+      /* todo */
+      .todo-add { display: flex; gap: 8px; margin-bottom: 8px; }
+      .todo-add input {
+        flex: 1; min-width: 0; min-height: 42px; padding: 0 14px;
+        border: 1px solid var(--line); border-radius: 12px; outline: none; font-size: 15px;
+      }
+      .todo-add input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+      .todo-add button {
+        min-height: 42px; padding: 0 18px; border-radius: 12px; border: none;
+        background: var(--ink); color: #fff; font-size: 14px; font-weight: 600;
+      }
+      .todo-list { list-style: none; margin: 0; padding: 0; }
+      .todo-item {
+        display: flex; align-items: center; gap: 10px;
+        padding: 6px 2px; border-bottom: 1px solid #f2f2f2;
+      }
+      .todo-item:last-child { border-bottom: none; }
+      .todo-check {
+        flex: none; width: 36px; height: 36px; border: none; background: none;
+        display: flex; align-items: center; justify-content: center; padding: 0;
+      }
+      .todo-check .box {
+        width: 20px; height: 20px; border-radius: 50%;
+        border: 1.5px solid #cfcfcf; display: flex; align-items: center; justify-content: center;
+        color: #fff; font-size: 12px; line-height: 1; transition: background .2s, border-color .2s;
+      }
+      .todo-item.done .todo-check .box { background: var(--accent); border-color: var(--accent); }
+      .todo-text { flex: 1; min-width: 0; font-size: 15px; word-break: break-word; }
+      .todo-item.done .todo-text { color: var(--ink-3); text-decoration: line-through; }
+      .todo-del {
+        flex: none; width: 36px; height: 36px; border: none; background: none;
+        color: var(--ink-3); font-size: 18px; line-height: 1; border-radius: 50%;
+      }
+      .todo-del:hover { color: var(--ink); background: var(--hover); }
+      .todo-empty { font-size: 14px; color: var(--ink-3); padding: 14px 2px 6px; margin: 0; }
+
+      /* copy */
+      .copy-btn {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        width: 100%; min-height: 50px; padding: 10px 14px; margin-bottom: 10px;
+        border: 1px solid var(--line); border-radius: 12px; background: #fff;
+        text-align: left; color: var(--ink);
+      }
+      .copy-btn:last-child { margin-bottom: 0; }
+      .copy-btn:hover { background: var(--hover); border-color: #dcdcdc; }
+      .copy-name { font-size: 15px; font-weight: 500; }
+      .copy-note { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+      .copy-tag { flex: none; font-size: 12px; color: var(--accent); }
+
+      /* timezone */
+      .tz-row {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+        padding: 7px 0; border-bottom: 1px solid #f2f2f2;
+      }
+      .tz-row:last-of-type { border-bottom: none; }
+      .tz-city { font-size: 15px; font-weight: 500; }
+      .tz-date { font-size: 12px; color: var(--ink-3); margin-left: 8px; }
+      .tz-time { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .rate {
+        margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line);
+        font-size: 14px; color: var(--ink-2);
+      }
+      .rate strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+      .rate .rate-src { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+      .rate a { color: var(--accent); text-decoration: none; }
+      .rate a:hover { text-decoration: underline; }
+
+      /* extra row: calendar / note / fx */
+      .extra {
+        display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 16px; margin-top: 16px;
+        align-items: start;
+      }
+      .countdown {
+        font-size: 15px; font-weight: 700; color: var(--accent); margin: -4px 0 12px;
+      }
+      .countdown .cd-days { font-size: 22px; font-variant-numeric: tabular-nums; }
+      .cal-head, .cal-grid {
+        display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center;
+      }
+      .cal-head { font-size: 12px; color: var(--ink-3); margin-bottom: 6px; }
+      .cal-day {
+        position: relative; padding: 6px 0 9px; font-size: 14px; border-radius: 10px;
+        font-variant-numeric: tabular-nums; color: var(--ink-2);
+      }
+      .cal-day.weekend { color: var(--ink-3); }
+      .cal-day.today {
+        background: var(--accent); color: #fff; font-weight: 700;
+        box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 45%, transparent);
+      }
+      .cal-day .cal-dot {
+        position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px;
+        margin-left: -2.5px; border-radius: 50%; background: var(--accent);
+      }
+      .cal-day.today .cal-dot { background: #fff; }
+      .cal-fests { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+      .cal-fests p { margin: 3px 0; font-size: 13px; color: var(--ink-2); }
+      .cal-fests .cf-date { color: var(--accent); font-weight: 600; margin-right: 8px; }
+      .cal-fests .cf-none { color: var(--ink-3); }
+
+      .note-area {
+        width: 100%; min-height: 168px; resize: vertical;
+        border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+        font: inherit; font-size: 15px; line-height: 1.65; color: var(--ink);
+        outline: none; background: #fff;
+      }
+      .note-area:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+      .note-area::placeholder { color: var(--ink-3); }
+      .note-status { font-size: 12px; color: var(--ink-3); margin-top: 8px; }
+
+      .fx-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+      .fx-field { flex: 1; min-width: 0; }
+      .fx-field label { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 5px; }
+      .fx-field input {
+        width: 100%; min-height: 46px; padding: 0 14px;
+        border: 1px solid var(--line); border-radius: 12px; outline: none;
+        font-size: 17px; font-weight: 600; color: var(--ink);
+        font-variant-numeric: tabular-nums; background: #fff;
+      }
+      .fx-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+      .fx-swap { flex: none; color: var(--accent); font-size: 18px; margin-top: 18px; }
+      .fx-rate-row {
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        font-size: 13px; color: var(--ink-2);
+      }
+      .fx-rate-row input {
+        width: 92px; min-height: 38px; padding: 0 10px;
+        border: 1px solid var(--line); border-radius: 10px; outline: none;
+        font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums;
+      }
+      .fx-rate-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+      .fx-src { font-size: 12px; color: var(--ink-3); }
+      .fx-quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+      .fx-quick button {
+        min-height: 34px; padding: 4px 14px; border-radius: 999px;
+        border: 1px solid var(--line); background: #fff; color: var(--ink-2); font-size: 13px;
+      }
+      .fx-quick button:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+      footer {
+        margin-top: 30px; text-align: center;
+        font-size: 12px; color: var(--ink-3); line-height: 1.8;
+      }
+      footer kbd {
+        font-family: inherit; border: 1px solid var(--line); border-bottom-width: 2px;
+        border-radius: 5px; padding: 0 6px; background: #fafafa; color: var(--ink-2);
+      }
+
+      .toast {
+        position: fixed; left: 50%; bottom: 34px; transform: translate(-50%, 16px);
+        background: var(--ink); color: #fff; font-size: 14px;
+        padding: 10px 22px; border-radius: 999px; opacity: 0; pointer-events: none;
+        transition: opacity .25s, transform .25s; z-index: 10;
+        margin-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+      @media (max-width: 880px) {
+        .bottom, .extra { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 640px) {
+        .page { padding: 56px 16px 30px; }
+        .groups { grid-template-columns: 1fr; }
+        .greeting { font-size: 28px; }
+        .hero { margin: 28px 0 20px; min-height: 104px; }
+        .decor { transform: scale(.62); transform-origin: top right; right: 0; }
+        .card { padding: 18px; }
+        .search-btn { padding: 0 20px; }
+        .daily-quote { border-radius: 16px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .lantern, .banner .b-item, .moon, .bat, .tree .ball, .tree .star { animation: none; }
+        .toast { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="particles" aria-hidden="true"></canvas>
+    <div class="banner" id="banner" aria-hidden="true"></div>
+    <div class="couplet right" aria-hidden="true">新春大吉</div>
+    <div class="couplet left" aria-hidden="true">万事如意</div>
+    <div class="wave" aria-hidden="true"></div>
+    <div class="page">
+      <header class="topbar">
+        <div class="date-line">
+          <span class="date-text" id="dateText"></span>
+          <span class="badge" id="badge"></span>
+        </div>
+        <div class="preview">
+          <label for="themeSelect">氛围预览</label>
+          <select id="themeSelect" aria-label="氛围预览">
+            <option value="auto">自动（按日期）</option>
+            <optgroup label="节日">
+              <option value="newyear">元旦</option>
+              <option value="springfestival">春节</option>
+              <option value="lantern">元宵</option>
+              <option value="valentine">情人节</option>
+              <option value="dragonboat">端午</option>
+              <option value="midautumn">中秋</option>
+              <option value="national">国庆</option>
+              <option value="halloween">万圣节</option>
+              <option value="christmas">圣诞</option>
+            </optgroup>
+            <optgroup label="季节">
+              <option value="spring">春</option>
+              <option value="summer">夏</option>
+              <option value="autumn">秋</option>
+              <option value="winter">冬</option>
+            </optgroup>
+          </select>
+        </div>
+      </header>
+
+      <section class="hero">
+        <h1 class="greeting"><span id="greetingText">你好，Hugo</span><span class="dot">.</span></h1>
+        <p class="subtitle" id="subtitle">先看待办，再开工。</p>
+        <button type="button" class="daily-quote" id="dailyQuote" title="点击复制英文句">
+          <span class="dq-label">每日一句</span><span class="dq-en" id="dqEn"></span><span class="dq-zh" id="dqZh"></span>
+        </button>
+        <div class="decor" id="decor" aria-hidden="true"></div>
+      </section>
+
+      <section class="card search-card" aria-label="搜索">
+        <div class="engines" id="engines" role="tablist" aria-label="搜索引擎"></div>
+        <form class="search-row" id="searchForm">
+          <input id="searchInput" type="search" autocomplete="off"
+                 placeholder="输入关键词，按回车搜索（按 / 快速聚焦）" aria-label="搜索关键词" />
+          <button class="search-btn" type="submit">搜索</button>
+        </form>
+      </section>
+
+      <div class="groups" id="groups"></div>
+
+      <div class="bottom">
+        <section class="card" aria-label="今日待办">
+          <h2>今日待办</h2>
+          <form class="todo-add" id="todoForm">
+            <input id="todoInput" type="text" autocomplete="off"
+                   placeholder="添加一件今天要做的事" aria-label="新的待办事项" />
+            <button type="submit">添加</button>
+          </form>
+          <ul class="todo-list" id="todoList"></ul>
+          <p class="todo-empty" id="todoEmpty">暂无待办。把今天最重要的一件事写下来。</p>
+        </section>
+
+        <section class="card" aria-label="一键复制">
+          <h2>一键复制</h2>
+          <div id="copyList"></div>
+        </section>
+
+        <section class="card" aria-label="客户时区">
+          <h2>客户时区</h2>
+          <div id="tzList"></div>
+          <div class="rate" id="rate">美元汇率加载中…</div>
+        </section>
+      </div>
+
+      <div class="extra">
+        <section class="card" aria-label="本月日历">
+          <h2 id="calTitle">本月日历</h2>
+          <p class="countdown" id="countdown"></p>
+          <div class="cal-head" aria-hidden="true">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+          <div class="cal-fests" id="calFests"></div>
+        </section>
+
+        <section class="card" aria-label="快速笔记">
+          <h2>快速笔记</h2>
+          <textarea class="note-area" id="noteArea" aria-label="快速笔记"
+                    placeholder="随手记点什么，自动保存"></textarea>
+          <p class="note-status" id="noteStatus">自动保存到这台电脑的浏览器</p>
+        </section>
+
+        <section class="card" aria-label="汇率换算">
+          <h2>汇率换算</h2>
+          <div class="fx-row">
+            <div class="fx-field">
+              <label for="fxUsd">美元 USD</label>
+              <input id="fxUsd" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+            </div>
+            <span class="fx-swap" aria-hidden="true">⇄</span>
+            <div class="fx-field">
+              <label for="fxCny">人民币 CNY</label>
+              <input id="fxCny" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+            </div>
+          </div>
+          <div class="fx-rate-row">
+            <span>汇率 1 USD =</span>
+            <input id="fxRate" type="number" inputmode="decimal" min="0" step="any" aria-label="汇率，可手动修改" />
+            <span>CNY</span>
+            <span class="fx-src" id="fxSrc">汇率加载中…</span>
+          </div>
+          <div class="fx-quick" id="fxQuick" aria-label="常用金额"></div>
+        </section>
+      </div>
+
+      <footer>
+        待办、笔记和偏好只存在这台电脑的浏览器里 · 按 <kbd>/</kbd> 快速搜索
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">已复制</div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ================= themes ================= */
+        var THEMES = {
+          newyear:       { label: "元旦",   accent: "#b8912a", soft: "#faf3df", particle: "confetti",
+                           colors: ["#c9a227", "#d64541", "#7fb069", "#e58bb1", "#e0a458"],
+                           greeting: "新年快乐，万事顺意！先看待办，再开工。", decor: "confetti" },
+          springfestival:{ label: "春节",   accent: "#cf3a2e", soft: "#fdecea", particle: "dot",
+                           colors: ["#cf3a2e", "#c9a227", "#e86a5e", "#e3b959"],
+                           greeting: "春节快乐，新春大吉！先看待办，再开工。", decor: "lantern" },
+          lantern:       { label: "元宵",   accent: "#cf3a2e", soft: "#fdecea", particle: "dot",
+                           colors: ["#cf3a2e", "#c9a227", "#e86a5e", "#e3b959"],
+                           greeting: "元宵快乐，花好月圆！先看待办，再开工。", decor: "lantern" },
+          valentine:     { label: "情人节", accent: "#d16a96", soft: "#fceef4", particle: "heart",
+                           colors: ["#e58bb1", "#d16a96", "#f0b8cf"],
+                           greeting: "情人节快乐！先看待办，再开工。", decor: "heart" },
+          dragonboat:    { label: "端午",   accent: "#4c9a6c", soft: "#e9f4ec", particle: "leaf",
+                           colors: ["#4c9a6c", "#7fb069", "#a8c69a"],
+                           greeting: "端午安康！先看待办，再开工。", decor: "zongzi" },
+          midautumn:     { label: "中秋",   accent: "#b8912a", soft: "#faf3df", particle: "star",
+                           colors: ["#c9a227", "#e3b959", "#e8b64c", "#d9a05b"],
+                           greeting: "中秋快乐，月圆人团圆！先看待办，再开工。", decor: "moon" },
+          national:      { label: "国庆",   accent: "#cf3a2e", soft: "#fdecea", particle: "confetti",
+                           colors: ["#cf3a2e", "#e86a5e", "#c9a227"],
+                           greeting: "国庆快乐！先看待办，再开工。", decor: "confetti" },
+          halloween:     { label: "万圣节", accent: "#d16f2e", soft: "#fbf0e4", particle: "dot",
+                           colors: ["#e07b39", "#f09a52", "#453b33", "#8a7a6a"],
+                           greeting: "万圣节快乐，不给糖就捣蛋！先看待办，再开工。", decor: "pumpkin" },
+          christmas:     { label: "圣诞",   accent: "#3f7d5a", soft: "#e9f2ec", particle: "snow",
+                           colors: ["#c7ccd4", "#d5d9e0", "#bcc2cb", "#e8b64c", "#e58b7e"],
+                           greeting: "圣诞快乐，Merry Christmas！先看待办，再开工。", decor: "tree" },
+          spring:        { label: "春日",   accent: "#d16a96", soft: "#fceef4", particle: "petal",
+                           colors: ["#f0b8cf", "#e58bb1", "#f6d3e0"],
+                           greeting: "先看待办，再开工。", decor: "none" },
+          summer:        { label: "夏日",   accent: "#5d9a52", soft: "#edf4e9", particle: "dot",
+                           colors: ["#a8c69a", "#7fb069", "#c4dcb8"],
+                           greeting: "先看待办，再开工。", decor: "leaf" },
+          autumn:        { label: "秋日",   accent: "#b96f33", soft: "#f8efe4", particle: "leaf",
+                           colors: ["#c97b3f", "#d9a05b", "#b96f33", "#cbb27a"],
+                           greeting: "先看待办，再开工。", decor: "none" },
+          winter:        { label: "冬日",   accent: "#7c8595", soft: "#eef0f3", particle: "snow",
+                           colors: ["#c7ccd4", "#d5d9e0", "#bcc2cb"],
+                           greeting: "先看待办，再开工。", decor: "none" }
+        };
+
+        var FESTIVALS = ["newyear", "springfestival", "lantern", "valentine",
+                         "dragonboat", "midautumn", "national", "halloween", "christmas"];
+        var FEST_NAME = {
+          newyear: "元旦", springfestival: "春节", lantern: "元宵节", valentine: "情人节",
+          dragonboat: "端午节", midautumn: "中秋节", national: "国庆节",
+          halloween: "万圣节", christmas: "圣诞节"
+        };
+        var BANNER_TYPE = {
+          newyear: "flags", springfestival: "flags", lantern: "lanterns",
+          valentine: "hearts", dragonboat: "dots", midautumn: "stars",
+          national: "flags", halloween: "dots", christmas: "lights",
+          spring: "dots", summer: "dots", autumn: "dots", winter: "dots"
+        };
+
+        // Lunar festival dates, 2026–2030 (inclusive ranges for Spring Festival)
+        var LUNAR = [
+          { theme: "springfestival", ranges: [["2026-02-16","2026-02-22"],["2027-02-05","2027-02-11"],
+              ["2028-01-25","2028-01-31"],["2029-02-12","2029-02-18"],["2030-02-02","2030-02-08"]] },
+          { theme: "lantern",    days: ["2026-03-03","2027-02-20","2028-02-09","2029-02-27","2030-02-17"] },
+          { theme: "dragonboat", days: ["2026-06-19","2027-06-09","2028-05-28","2029-06-16","2030-06-05"] },
+          { theme: "midautumn",  days: ["2026-09-25","2027-09-15","2028-10-03","2029-09-22","2030-09-12"] }
+        ];
+
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function dateKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+
+        function themeForDate(d) {
+          var key = dateKey(d), m = d.getMonth() + 1, day = d.getDate(), i, j;
+          for (i = 0; i < LUNAR.length; i++) {
+            var entry = LUNAR[i];
+            if (entry.days && entry.days.indexOf(key) !== -1) return entry.theme;
+            if (entry.ranges) {
+              for (j = 0; j < entry.ranges.length; j++) {
+                if (key >= entry.ranges[j][0] && key <= entry.ranges[j][1]) return entry.theme;
+              }
+            }
+          }
+          if ((m === 1 && day === 1) || (m === 12 && day === 31)) return "newyear";
+          if (m === 2 && day === 14) return "valentine";
+          if (m === 10 && day >= 1 && day <= 7) return "national";
+          if (m === 10 && day === 31) return "halloween";
+          if (m === 12 && day >= 24 && day <= 26) return "christmas";
+          if (m >= 3 && m <= 5) return "spring";
+          if (m >= 6 && m <= 8) return "summer";
+          if (m >= 9 && m <= 11) return "autumn";
+          return "winter";
+        }
+
+        /* ================= banner ================= */
+        function buildBanner(key, theme) {
+          var banner = document.getElementById("banner");
+          var type = BANNER_TYPE[key] || "dots";
+          var w = window.innerWidth;
+          var gap = type === "lanterns" ? 86 : type === "flags" ? 52 : 46;
+          var count = Math.max(6, Math.ceil(w / gap));
+          var html = "";
+          for (var i = 0; i < count; i++) {
+            var left = (i + 0.5) * (w / count);
+            // hang lower toward the middle, like a strung garland
+            var sag = Math.sin((i + 0.5) / count * Math.PI) * 9;
+            var color = theme.colors[i % theme.colors.length];
+            var delay = (-(i % 7) * 0.35).toFixed(2) + "s";
+            var style = 'left:' + left.toFixed(0) + 'px;top:' + sag.toFixed(1) +
+                        'px;animation-delay:' + delay;
+            if (type === "flags") {
+              html += '<span class="b-item b-flag" style="' + style +
+                      ';margin-left:-8px;background:' + color + '"></span>';
+            } else if (type === "lanterns") {
+              var sc = (0.82 + (i % 3) * 0.16).toFixed(2);
+              html += '<span class="b-item b-lantern" style="' + style +
+                      ';margin-left:-12px;transform:scale(' + sc + ')">' +
+                      '<span class="bl-string"></span><span class="bl-body"></span>' +
+                      '<span class="bl-tassel"></span></span>';
+            } else if (type === "hearts") {
+              html += '<span class="b-item b-heart" style="' + style +
+                      ';margin-left:-8px;color:' + color + '">♥</span>';
+            } else if (type === "stars") {
+              html += '<span class="b-item b-star" style="' + style +
+                      ';margin-left:-7px;color:' + color + '">★</span>';
+            } else { // lights / dots
+              html += '<span class="b-item b-dot" style="' + style +
+                      ';margin-left:-4px;background:' + color +
+                      ';box-shadow:0 0 10px 2px ' + color + '"></span>';
+            }
+          }
+          banner.innerHTML = html;
+        }
+
+        /* ================= decor ================= */
+        function lanternHTML(cls) {
+          return '<div class="lantern ' + cls + '"><div class="string"></div><div class="cap"></div>' +
+                 '<div class="body"></div><div class="cap"></div><div class="tassel"></div></div>';
+        }
+        var DECOR_HTML = {
+          none: "",
+          lantern: lanternHTML("l1") + lanternHTML("l2") + lanternHTML("l3") + lanternHTML("l4"),
+          moon: '<div class="moon"></div>' +
+                '<div class="osmanthus"><div class="branch"></div>' +
+                '<i style="left:8px;top:34px"></i><i style="left:24px;top:26px"></i>' +
+                '<i style="left:40px;top:18px"></i><i style="left:56px;top:10px"></i>' +
+                '<i style="left:70px;top:2px"></i><i style="left:32px;top:36px"></i>' +
+                '<i style="left:52px;top:26px"></i></div>',
+          pumpkin: '<div class="bat bat1"></div><div class="bat bat2"></div>' +
+                   '<div class="pumpkin"><div class="stem"></div><div class="body"></div></div>',
+          tree: '<div class="tree"><div class="star"></div><div class="tier t1"></div>' +
+                '<div class="tier t2"></div><div class="tier t3"></div><div class="trunk"></div>' +
+                '<i class="ball b1"></i><i class="ball b2"></i><i class="ball b3"></i>' +
+                '<i class="ball b4"></i><i class="ball b5"></i></div>' +
+                '<div class="gift g1"></div><div class="gift g2"></div>',
+          heart: '<div class="heart small"></div><div class="heart"></div>',
+          leaf: '<div class="leaf"></div>',
+          zongzi: '<div class="zongzi small"><div class="body"></div><div class="string"></div></div>' +
+                  '<div class="zongzi"><div class="body"></div><div class="string"></div>' +
+                  '<div class="string s2"></div></div>',
+          confetti: "" // filled below with the theme colors
+        };
+
+        function confettiHTML(colors) {
+          var pieces = [
+            [6, 10, 13, 6, 24], [38, 2, 8, 8, 0], [70, 14, 14, 6, -30], [104, 4, 8, 8, 0],
+            [132, 16, 13, 6, 40], [20, 40, 8, 8, 0], [54, 34, 13, 6, 50], [88, 44, 9, 9, 0],
+            [120, 40, 13, 6, -22], [10, 70, 13, 6, -18], [46, 66, 8, 8, 0], [78, 74, 14, 6, 32],
+            [108, 68, 8, 8, 0], [134, 78, 12, 6, -36], [30, 94, 9, 9, 0], [66, 96, 13, 6, 18],
+            [100, 94, 8, 8, 0]
+          ];
+          var html = '<div class="confetti-cluster">';
+          for (var i = 0; i < pieces.length; i++) {
+            var p = pieces[i];
+            html += '<i style="left:' + p[0] + 'px;top:' + p[1] + 'px;width:' + p[2] +
+              'px;height:' + p[3] + 'px;transform:rotate(' + p[4] + 'deg);background:' +
+              colors[i % colors.length] + '"></i>';
+          }
+          return html + "</div>";
+        }
+
+        /* ================= particles ================= */
+        var canvas = document.getElementById("particles");
+        var ctx = canvas.getContext("2d");
+        var particles = [];
+        var particleType = "snow";
+        var particleColors = THEMES.winter.colors;
+        var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var rafId = null;
+
+        function sizeCanvas() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = window.innerWidth * dpr;
+          canvas.height = window.innerHeight * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function makeParticles() {
+          var count = Math.min(95, Math.round(window.innerWidth * window.innerHeight / 18000));
+          particles = [];
+          for (var i = 0; i < count; i++) particles.push(spawn(true));
+        }
+
+        function spawn(anywhere) {
+          return {
+            x: Math.random() * window.innerWidth,
+            y: anywhere ? Math.random() * window.innerHeight : -16,
+            r: 3.2 + Math.random() * 6.2,
+            speed: 0.25 + Math.random() * 0.55,
+            sway: Math.random() * Math.PI * 2,
+            swaySpeed: 0.004 + Math.random() * 0.01,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 0.02,
+            color: particleColors[Math.floor(Math.random() * particleColors.length)],
+            alpha: 0.32 + Math.random() * 0.36
+          };
+        }
+
+        function drawParticle(p) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          var r = p.r;
+          if (particleType === "confetti") {
+            ctx.fillRect(-r, -r / 2.4, r * 2, r / 1.2);
+          } else if (particleType === "heart") {
+            ctx.beginPath();
+            ctx.moveTo(0, r * 0.9);
+            ctx.bezierCurveTo(-r * 1.5, -r * 0.1, -r * 0.7, -r * 1.2, 0, -r * 0.35);
+            ctx.bezierCurveTo(r * 0.7, -r * 1.2, r * 1.5, -r * 0.1, 0, r * 0.9);
+            ctx.fill();
+          } else if (particleType === "leaf" || particleType === "petal") {
+            ctx.beginPath();
+            ctx.moveTo(0, -r);
+            ctx.quadraticCurveTo(r, 0, 0, r);
+            ctx.quadraticCurveTo(-r, 0, 0, -r);
+            ctx.fill();
+          } else if (particleType === "star") {
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 1.3);
+            ctx.quadraticCurveTo(r * 0.22, -r * 0.22, r * 1.3, 0);
+            ctx.quadraticCurveTo(r * 0.22, r * 0.22, 0, r * 1.3);
+            ctx.quadraticCurveTo(-r * 0.22, r * 0.22, -r * 1.3, 0);
+            ctx.quadraticCurveTo(-r * 0.22, -r * 0.22, 0, -r * 1.3);
+            ctx.fill();
+          } else { // dot / snow
+            ctx.beginPath();
+            ctx.arc(0, 0, particleType === "snow" ? r * 0.62 : r * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function frame() {
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          for (var i = 0; i < particles.length; i++) {
+            var p = particles[i];
+            p.y += p.speed;
+            p.sway += p.swaySpeed;
+            p.x += Math.sin(p.sway) * 0.45;
+            p.angle += p.spin;
+            if (p.y > window.innerHeight + 16) particles[i] = spawn(false);
+            drawParticle(particles[i]);
+          }
+          rafId = requestAnimationFrame(frame);
+        }
+
+        function startParticles() {
+          sizeCanvas();
+          makeParticles();
+          if (rafId) cancelAnimationFrame(rafId);
+          if (reducedMotion) {
+            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+            particles.forEach(drawParticle);
+            return;
+          }
+          frame();
+        }
+
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () {
+            startParticles();
+            if (currentThemeKey) buildBanner(currentThemeKey, THEMES[currentThemeKey]);
+          }, 180);
+        });
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) {
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = null;
+          } else if (!reducedMotion && !rafId) {
+            frame();
+          }
+        });
+
+        /* ================= apply theme ================= */
+        var currentThemeKey = null;
+        function applyTheme(key, isPreview) {
+          var theme = THEMES[key];
+          currentThemeKey = key;
+          document.body.setAttribute("data-theme", key);
+          document.documentElement.style.setProperty("--accent", theme.accent);
+          document.documentElement.style.setProperty("--accent-soft", theme.soft);
+          document.getElementById("badge").textContent =
+            theme.label + (isPreview ? " · 预览" : "");
+          var subtitle = document.getElementById("subtitle");
+          subtitle.textContent = theme.greeting;
+          subtitle.classList.toggle("festive", FESTIVALS.indexOf(key) !== -1);
+          document.getElementById("decor").innerHTML =
+            theme.decor === "confetti" ? confettiHTML(theme.colors) : DECOR_HTML[theme.decor];
+          buildBanner(key, theme);
+          particleType = theme.particle;
+          particleColors = theme.colors;
+          startParticles();
+        }
+
+        /* ================= date & greeting ================= */
+        var WEEKDAYS = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+        function refreshHeader() {
+          var now = new Date();
+          document.getElementById("dateText").textContent =
+            now.getFullYear() + " 年 " + (now.getMonth() + 1) + " 月 " + now.getDate() +
+            " 日 · " + WEEKDAYS[now.getDay()];
+          var h = now.getHours();
+          var word = h >= 5 && h < 12 ? "早上好" : h >= 12 && h < 18 ? "下午好" : "晚上好";
+          document.getElementById("greetingText").textContent = word + "，Hugo";
+          return now;
+        }
+
+        var themeSelect = document.getElementById("themeSelect");
+        themeSelect.addEventListener("change", function () {
+          if (themeSelect.value === "auto") {
+            applyTheme(themeForDate(new Date()), false);
+          } else {
+            applyTheme(themeSelect.value, true);
+          }
+        });
+
+        /* ================= search ================= */
+        var ENGINES = [
+          { id: "google",  name: "Google",   url: "https://www.google.com/search?q=" },
+          { id: "baidu",   name: "百度",     url: "https://www.baidu.com/s?wd=" },
+          { id: "alibaba", name: "阿里巴巴", url: "https://www.alibaba.com/trade/search?SearchText=" },
+          { id: "youtube", name: "YouTube",  url: "https://www.youtube.com/results?search_query=" },
+          { id: "github",  name: "GitHub",   url: "https://github.com/search?q=" }
+        ];
+        var ENGINE_KEY = "miracle-start-engine";
+        var currentEngine = ENGINES[0];
+        try {
+          var saved = localStorage.getItem(ENGINE_KEY);
+          for (var ei = 0; ei < ENGINES.length; ei++) {
+            if (ENGINES[ei].id === saved) currentEngine = ENGINES[ei];
+          }
+        } catch (e) { /* storage unavailable */ }
+
+        var enginesEl = document.getElementById("engines");
+        ENGINES.forEach(function (engine) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "engine" + (engine === currentEngine ? " active" : "");
+          btn.textContent = engine.name;
+          btn.setAttribute("aria-pressed", engine === currentEngine ? "true" : "false");
+          btn.addEventListener("click", function () {
+            currentEngine = engine;
+            try { localStorage.setItem(ENGINE_KEY, engine.id); } catch (e) {}
+            var all = enginesEl.querySelectorAll(".engine");
+            all.forEach(function (b) {
+              var on = b === btn;
+              b.classList.toggle("active", on);
+              b.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            document.getElementById("searchInput").focus();
+          });
+          enginesEl.appendChild(btn);
+        });
+
+        document.getElementById("searchForm").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var q = document.getElementById("searchInput").value.trim();
+          if (!q) return;
+          window.open(currentEngine.url + encodeURIComponent(q), "_blank", "noopener");
+        });
+
+        document.addEventListener("keydown", function (ev) {
+          if (ev.key !== "/" || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+          var tag = (document.activeElement && document.activeElement.tagName) || "";
+          if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+          ev.preventDefault();
+          document.getElementById("searchInput").focus();
+        });
+
+        /* ================= link groups ================= */
+        var GROUPS = [
+          { title: "阿里运营", links: [
+            ["店", "店铺前台", "miraclemach.en.alibaba.com", "https://miraclemach.en.alibaba.com/"],
+            ["阿", "阿里后台", "产品与询盘管理", "https://seller.alibaba.com/"],
+            ["数", "数据参谋", "流量与关键词数据", "https://data.alibaba.com/"],
+            ["云", "阿里云", "云服务器控制台", "https://home.console.aliyun.com/"]
+          ]},
+          { title: "社媒发布", links: [
+            ["F", "Facebook 主页", "miracle.machinery.hena", "https://www.facebook.com/miracle.machinery.hena"],
+            ["Y", "YouTube 频道", "@miraclemachinery.official", "https://www.youtube.com/@miraclemachinery.official"],
+            ["Y", "YouTube Studio", "上传与数据分析", "https://studio.youtube.com/"],
+            ["T", "TikTok", "短视频发布", "https://www.tiktok.com/"]
+          ]},
+          { title: "公司资产", links: [
+            ["M", "Miracle 官网", "miraclerecycling.com", "https://miraclerecycling.com/"],
+            ["M", "Miracle 副站", "miraclemachineryco.com", "https://miraclemachineryco.com/"],
+            ["丁", "丁达尔站", "dingdar.com", "https://dingdar.com/"],
+            ["G", "GitHub", "zhy2539", "https://github.com/zhy2539"]
+          ]},
+          { title: "常用工具", links: [
+            ["译", "Google 翻译", "中英互译", "https://translate.google.com/"],
+            ["D", "DeepL", "长句翻译", "https://www.deepl.com/translator"],
+            ["T", "TinyPNG 图片压缩", "tinypng.com", "https://tinypng.com/"],
+            ["¥", "汇率查询", "USD → CNY", "https://www.xe.com/currencyconverter/convert/?Amount=1&From=USD&To=CNY"]
+          ]}
+        ];
+
+        var groupsEl = document.getElementById("groups");
+        GROUPS.forEach(function (group) {
+          var card = document.createElement("section");
+          card.className = "card";
+          card.setAttribute("aria-label", group.title);
+          var h = document.createElement("h2");
+          h.textContent = group.title;
+          card.appendChild(h);
+          var ul = document.createElement("ul");
+          ul.className = "link-list";
+          group.links.forEach(function (link) {
+            var li = document.createElement("li");
+            var a = document.createElement("a");
+            a.href = link[3];
+            a.target = "_blank";
+            a.rel = "noopener";
+            var icon = document.createElement("span");
+            icon.className = "link-icon";
+            icon.textContent = link[0];
+            var text = document.createElement("span");
+            text.className = "link-text";
+            var name = document.createElement("div");
+            name.className = "link-name";
+            name.textContent = link[1];
+            var note = document.createElement("div");
+            note.className = "link-note";
+            note.textContent = link[2];
+            text.appendChild(name);
+            text.appendChild(note);
+            a.appendChild(icon);
+            a.appendChild(text);
+            li.appendChild(a);
+            ul.appendChild(li);
+          });
+          card.appendChild(ul);
+          groupsEl.appendChild(card);
+        });
+
+        /* ================= todo ================= */
+        var TODO_KEY = "miracle-start-todos";
+        var todos = [];
+        try {
+          var raw = localStorage.getItem(TODO_KEY);
+          if (raw) todos = JSON.parse(raw) || [];
+        } catch (e) { todos = []; }
+
+        var todoList = document.getElementById("todoList");
+        var todoEmpty = document.getElementById("todoEmpty");
+
+        function saveTodos() {
+          try { localStorage.setItem(TODO_KEY, JSON.stringify(todos)); } catch (e) {}
+        }
+
+        function renderTodos() {
+          todoList.innerHTML = "";
+          todoEmpty.style.display = todos.length ? "none" : "block";
+          todos.forEach(function (todo) {
+            var li = document.createElement("li");
+            li.className = "todo-item" + (todo.done ? " done" : "");
+
+            var check = document.createElement("button");
+            check.type = "button";
+            check.className = "todo-check";
+            check.setAttribute("aria-label", todo.done ? "标记为未完成" : "标记为已完成");
+            check.setAttribute("aria-pressed", todo.done ? "true" : "false");
+            var box = document.createElement("span");
+            box.className = "box";
+            box.textContent = todo.done ? "✓" : "";
+            check.appendChild(box);
+            check.addEventListener("click", function () {
+              todo.done = !todo.done;
+              saveTodos();
+              renderTodos();
+            });
+
+            var text = document.createElement("span");
+            text.className = "todo-text";
+            text.textContent = todo.text;
+
+            var del = document.createElement("button");
+            del.type = "button";
+            del.className = "todo-del";
+            del.textContent = "×";
+            del.setAttribute("aria-label", "删除这条待办");
+            del.addEventListener("click", function () {
+              todos = todos.filter(function (t) { return t.id !== todo.id; });
+              saveTodos();
+              renderTodos();
+            });
+
+            li.appendChild(check);
+            li.appendChild(text);
+            li.appendChild(del);
+            todoList.appendChild(li);
+          });
+        }
+
+        document.getElementById("todoForm").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var input = document.getElementById("todoInput");
+          var text = input.value.trim();
+          if (!text) return;
+          todos.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+                       text: text, done: false });
+          input.value = "";
+          saveTodos();
+          renderTodos();
+          input.focus();
+        });
+        renderTodos();
+
+        /* ================= copy ================= */
+        var COPY_ITEMS = [
+          { name: "询盘回复模板", note: "英文 · 问材料 / 国家 / 目标产量",
+            text: "Hello, thank you for your inquiry. To recommend the right machine and " +
+                  "prepare a quotation, could you please share: 1) What material will you " +
+                  "process? 2) Which country are you in? 3) What is your target output per " +
+                  "hour or per day? Once we have these details, we will send you a suitable " +
+                  "layout and quotation." },
+          { name: "公司介绍", note: "英文 · Henan Miracle Machinery",
+            text: "Henan Miracle Machinery is a manufacturer of scrap recycling production " +
+                  "lines, including copper wire granulator lines, scrap aluminum and steel " +
+                  "recycling lines, and shredders. We can prepare a layout and quotation " +
+                  "based on your material and target output." },
+          { name: "联系邮箱", note: "sales@miraclemachineryco.com",
+            text: "sales@miraclemachineryco.com" }
+        ];
+
+        var toast = document.getElementById("toast");
+        var toastTimer = null;
+        function showToast(msg) {
+          toast.textContent = msg;
+          toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 1600);
+        }
+
+        function copyText(text) {
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.left = "-9999px";
+            ta.style.top = "0";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = false;
+            try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            showToast(ok ? "已复制" : "复制失败，请手动复制");
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(
+              function () { showToast("已复制"); },
+              fallback
+            );
+          } else {
+            fallback();
+          }
+        }
+
+        var copyList = document.getElementById("copyList");
+        COPY_ITEMS.forEach(function (item) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "copy-btn";
+          var left = document.createElement("span");
+          var name = document.createElement("div");
+          name.className = "copy-name";
+          name.textContent = item.name;
+          var note = document.createElement("div");
+          note.className = "copy-note";
+          note.textContent = item.note;
+          left.appendChild(name);
+          left.appendChild(note);
+          var tag = document.createElement("span");
+          tag.className = "copy-tag";
+          tag.textContent = "复制";
+          btn.appendChild(left);
+          btn.appendChild(tag);
+          btn.addEventListener("click", function () { copyText(item.text); });
+          copyList.appendChild(btn);
+        });
+
+        /* ================= timezones ================= */
+        var ZONES = [
+          { city: "北京", tz: "Asia/Shanghai" },
+          { city: "洛杉矶", tz: "America/Los_Angeles" },
+          { city: "纽约", tz: "America/New_York" },
+          { city: "伦敦", tz: "Europe/London" }
+        ];
+        var tzList = document.getElementById("tzList");
+        var tzRows = ZONES.map(function (zone) {
+          var row = document.createElement("div");
+          row.className = "tz-row";
+          var left = document.createElement("span");
+          var city = document.createElement("span");
+          city.className = "tz-city";
+          city.textContent = zone.city;
+          var date = document.createElement("span");
+          date.className = "tz-date";
+          left.appendChild(city);
+          left.appendChild(date);
+          var time = document.createElement("span");
+          time.className = "tz-time";
+          row.appendChild(left);
+          row.appendChild(time);
+          tzList.appendChild(row);
+          return { zone: zone, date: date, time: time };
+        });
+
+        function refreshZones() {
+          var now = new Date();
+          tzRows.forEach(function (row) {
+            try {
+              row.time.textContent = new Intl.DateTimeFormat("zh-CN", {
+                timeZone: row.zone.tz, hour: "2-digit", minute: "2-digit", hour12: false
+              }).format(now);
+              row.date.textContent = new Intl.DateTimeFormat("zh-CN", {
+                timeZone: row.zone.tz, month: "numeric", day: "numeric", weekday: "short"
+              }).format(now);
+            } catch (e) {
+              row.time.textContent = "--:--";
+            }
+          });
+        }
+        refreshZones();
+        setInterval(refreshZones, 20000);
+        setInterval(function () {
+          var now = refreshHeader();
+          if (themeSelect.value === "auto") {
+            var key = themeForDate(now);
+            if (key !== currentThemeKey) applyTheme(key, false);
+          }
+        }, 60000);
+
+        /* ================= daily quote ================= */
+        var QUOTES = [
+          ["Could you please confirm the material you will process?", "请确认您要处理的材料"],
+          ["What is your target output per hour?", "您的目标产量是多少（每小时）"],
+          ["This quotation is valid for 15 days.", "本报价有效期 15 天"],
+          ["The price includes standard export packing.", "价格包含标准出口包装"],
+          ["Delivery time is about 30 working days after deposit.", "交期为定金后约 30 个工作日"],
+          ["We accept T/T payment: 30% deposit, 70% before shipment.", "付款方式：电汇，30% 定金，发货前付 70%"],
+          ["Could you share photos or a short video of your raw material?", "能发一下原料的照片或短视频吗"],
+          ["We will send you the layout drawing for your confirmation.", "我们会发布局图给您确认"],
+          ["Which port is the nearest to you?", "离您最近的港口是哪个"],
+          ["We can arrange shipment from Qingdao port.", "我们可以从青岛港发货"],
+          ["The machine will be tested before delivery, and we will send you the video.", "发货前会试机，并把视频发给您"],
+          ["Please let me know if you need any further information.", "如需更多资料请告诉我"],
+          ["We offer a one-year warranty for the machine.", "机器提供一年质保"],
+          ["Spare parts are available and can be shipped with the machine.", "备件可随机器一起发货"],
+          ["Could you confirm the voltage in your country?", "请确认您所在国家的电压"],
+          ["I will check with our engineer and reply to you soon.", "我和工程师确认后尽快回复您"]
+        ];
+        (function initQuote() {
+          var now = new Date();
+          var start = new Date(now.getFullYear(), 0, 0);
+          var dayOfYear = Math.floor((now - start) / 86400000);
+          var quote = QUOTES[dayOfYear % QUOTES.length];
+          document.getElementById("dqEn").textContent = quote[0];
+          document.getElementById("dqZh").textContent = quote[1];
+          document.getElementById("dailyQuote").addEventListener("click", function () {
+            copyText(quote[0]);
+          });
+        })();
+
+        /* ================= calendar & countdown ================= */
+        function festivalOf(d) {
+          var key = themeForDate(d);
+          return FESTIVALS.indexOf(key) !== -1 ? key : null;
+        }
+        (function initCalendar() {
+          var now = new Date();
+          var year = now.getFullYear(), month = now.getMonth(), today = now.getDate();
+          document.getElementById("calTitle").textContent =
+            year + " 年 " + (month + 1) + " 月";
+
+          // countdown to the next festival (real date, ignores preview)
+          var cd = document.getElementById("countdown");
+          var todayFest = festivalOf(now);
+          if (todayFest) {
+            cd.textContent = "今天是" + FEST_NAME[todayFest];
+          } else {
+            for (var i = 1; i <= 400; i++) {
+              var d = new Date(year, month, today + i);
+              var f = festivalOf(d);
+              if (f) {
+                var prev = festivalOf(new Date(year, month, today + i - 1));
+                if (prev !== f) {
+                  cd.innerHTML = "";
+                  cd.appendChild(document.createTextNode("距" + FEST_NAME[f] + "还有 "));
+                  var num = document.createElement("span");
+                  num.className = "cd-days";
+                  num.textContent = i;
+                  cd.appendChild(num);
+                  cd.appendChild(document.createTextNode(" 天（" +
+                    (d.getMonth() + 1) + "月" + d.getDate() + "日）"));
+                  break;
+                }
+              }
+            }
+          }
+
+          // month grid, Monday first
+          var grid = document.getElementById("calGrid");
+          var first = new Date(year, month, 1);
+          var lead = (first.getDay() + 6) % 7;
+          var daysInMonth = new Date(year, month + 1, 0).getDate();
+          var festRuns = []; // {key, from, to}
+          for (var b = 0; b < lead; b++) {
+            var blank = document.createElement("span");
+            blank.className = "cal-day";
+            grid.appendChild(blank);
+          }
+          for (var day = 1; day <= daysInMonth; day++) {
+            var date = new Date(year, month, day);
+            var fest = festivalOf(date);
+            var cell = document.createElement("span");
+            cell.className = "cal-day" +
+              (day === today ? " today" : "") +
+              (date.getDay() === 0 || date.getDay() === 6 ? " weekend" : "");
+            cell.textContent = day;
+            if (fest) {
+              var dot = document.createElement("span");
+              dot.className = "cal-dot";
+              cell.appendChild(dot);
+              cell.title = FEST_NAME[fest];
+              var last = festRuns[festRuns.length - 1];
+              if (last && last.key === fest && last.to === day - 1) last.to = day;
+              else festRuns.push({ key: fest, from: day, to: day });
+            }
+            grid.appendChild(cell);
+          }
+
+          var festsEl = document.getElementById("calFests");
+          if (!festRuns.length) {
+            var none = document.createElement("p");
+            none.className = "cf-none";
+            none.textContent = "本月没有节日";
+            festsEl.appendChild(none);
+          }
+          festRuns.forEach(function (run) {
+            var p = document.createElement("p");
+            var dateSpan = document.createElement("span");
+            dateSpan.className = "cf-date";
+            dateSpan.textContent = (month + 1) + "月" + run.from + "日" +
+              (run.to > run.from ? "–" + run.to + "日" : "");
+            p.appendChild(dateSpan);
+            p.appendChild(document.createTextNode(FEST_NAME[run.key]));
+            festsEl.appendChild(p);
+          });
+        })();
+
+        /* ================= quick note ================= */
+        (function initNote() {
+          var NOTE_KEY = "miracle-start-note";
+          var area = document.getElementById("noteArea");
+          var status = document.getElementById("noteStatus");
+          try { area.value = localStorage.getItem(NOTE_KEY) || ""; } catch (e) {}
+          var saveTimer = null;
+          area.addEventListener("input", function () {
+            status.textContent = "保存中…";
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(function () {
+              try {
+                localStorage.setItem(NOTE_KEY, area.value);
+                var t = new Date();
+                status.textContent = "已自动保存 · " + pad(t.getHours()) + ":" + pad(t.getMinutes());
+              } catch (e) {
+                status.textContent = "保存失败（浏览器存储不可用）";
+              }
+            }, 350);
+          });
+        })();
+
+        /* ================= fx converter ================= */
+        var fxRateManual = false;
+        var applyFetchedRate = null;
+        (function initFx() {
+          var usdEl = document.getElementById("fxUsd");
+          var cnyEl = document.getElementById("fxCny");
+          var rateEl2 = document.getElementById("fxRate");
+          var srcEl = document.getElementById("fxSrc");
+          rateEl2.value = "7.20";
+
+          function rate() {
+            var r = parseFloat(rateEl2.value);
+            return r > 0 ? r : 0;
+          }
+          function fmt(n) {
+            return isFinite(n) ? String(Math.round(n * 100) / 100) : "";
+          }
+          function fromUsd() {
+            var v = parseFloat(usdEl.value), r = rate();
+            cnyEl.value = usdEl.value === "" || !(r > 0) || isNaN(v) ? "" : fmt(v * r);
+          }
+          function fromCny() {
+            var v = parseFloat(cnyEl.value), r = rate();
+            usdEl.value = cnyEl.value === "" || !(r > 0) || isNaN(v) ? "" : fmt(v / r);
+          }
+          usdEl.addEventListener("input", fromUsd);
+          cnyEl.addEventListener("input", fromCny);
+          rateEl2.addEventListener("input", function () {
+            fxRateManual = true;
+            srcEl.textContent = "手动汇率";
+            if (usdEl.value !== "") fromUsd(); else fromCny();
+          });
+
+          var quick = document.getElementById("fxQuick");
+          [100, 1000, 10000, 50000].forEach(function (amount) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = "$" + amount.toLocaleString("en-US");
+            btn.addEventListener("click", function () {
+              usdEl.value = amount;
+              fromUsd();
+            });
+            quick.appendChild(btn);
+          });
+
+          applyFetchedRate = function (fetched, dateStr) {
+            if (!fxRateManual) {
+              rateEl2.value = Number(fetched).toFixed(4);
+              if (usdEl.value !== "") fromUsd(); else if (cnyEl.value !== "") fromCny();
+            }
+            srcEl.textContent = fxRateManual ? "手动汇率" :
+              "实时汇率" + (dateStr ? " · " + dateStr : "");
+          };
+          window.__fxFail = function () {
+            if (!fxRateManual) srcEl.textContent = "实时汇率获取失败，可手动改";
+          };
+        })();
+
+        /* ================= exchange rate ================= */
+        var rateEl = document.getElementById("rate");
+        function rateFallback() {
+          rateEl.innerHTML = "";
+          var a = document.createElement("a");
+          a.href = "https://www.xe.com/currencyconverter/convert/?Amount=1&From=USD&To=CNY";
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.textContent = "在 xe.com 查看美元汇率 ↗";
+          rateEl.appendChild(a);
+        }
+        if (window.fetch) {
+          fetch("https://api.frankfurter.app/latest?from=USD&to=CNY")
+            .then(function (res) {
+              if (!res.ok) throw new Error("bad status");
+              return res.json();
+            })
+            .then(function (data) {
+              var cny = data && data.rates && data.rates.CNY;
+              if (!cny) throw new Error("no rate");
+              rateEl.innerHTML = "";
+              var line = document.createElement("div");
+              line.appendChild(document.createTextNode("1 USD ≈ "));
+              var strong = document.createElement("strong");
+              strong.textContent = Number(cny).toFixed(4) + " CNY";
+              line.appendChild(strong);
+              rateEl.appendChild(line);
+              var src = document.createElement("div");
+              src.className = "rate-src";
+              src.textContent = "参考汇率" + (data.date ? " · " + data.date : "");
+              rateEl.appendChild(src);
+              if (applyFetchedRate) applyFetchedRate(cny, data.date);
+            })
+            .catch(function () {
+              rateFallback();
+              if (window.__fxFail) window.__fxFail();
+            });
+        } else {
+          rateFallback();
+          if (window.__fxFail) window.__fxFail();
+        }
+
+        /* ================= init ================= */
+        var today = refreshHeader();
+        applyTheme(themeForDate(today), false);
+      })();
+    </script>
+  </body>
+</html>
